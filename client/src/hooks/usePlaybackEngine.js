@@ -69,6 +69,8 @@ export function usePlaybackEngine(videoRef, onFrame) {
   function applyVolumes(s) {
     const a = audioRef.current;
     const v = videoRef.current;
+    // Saat merekam dubbing: bisukan video (opsional) agar suara tidak masuk ke mic
+    if (v) v.muted = !!(s.recordingLive && s.muteOnRecord);
     if (a.ctx) {
       a.gains.video.gain.value = s.audio.originalVolume;
       a.gains.voice.gain.value = s.audio.voiceVolume;
@@ -156,14 +158,14 @@ export function usePlaybackEngine(videoRef, onFrame) {
         const rate = clip.speed || 1;
         // posisi di file audio asli (memperhitungkan potong hening & kecepatan)
         const src = (clip.srcStart || 0) + local * rate;
-        syncEl(el, src, s.playing && local >= 0 && local < clip.duration - 0.02, rate);
+        syncEl(el, src, s.playing && !s.recordingLive && local >= 0 && local < clip.duration - 0.02, rate);
       }
       // hapus elemen clip yang sudah dihapus
       audioRef.current.els.forEach((entry, id) => {
         if (!live.has(id)) { entry.el.pause(); audioRef.current.els.delete(id); }
       });
       const mEl = musicEl(s.audio.music);
-      if (mEl && s.audio.music.duration) syncEl(mEl, t % s.audio.music.duration, s.playing && s.audio.musicVolume > 0);
+      if (mEl && s.audio.music.duration) syncEl(mEl, t % s.audio.music.duration, s.playing && !s.recordingLive && s.audio.musicVolume > 0);
 
       onFrameRef.current?.(t, s);
     };

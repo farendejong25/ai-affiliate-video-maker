@@ -21,7 +21,7 @@ export async function buildExportForm(state) {
   };
   for (const t of state.texts) await pushOverlay(t.text, t, t.start, t.end);
   if (state.subtitle.enabled) {
-    for (const ch of getSubtitleChunks(state.clips, state.subtitle.maxWords)) await pushOverlay(ch.text, state.subtitle, ch.start, ch.end);
+    for (const ch of getSubtitleChunks(state.clips, state.subtitle.maxWords, state.cues)) await pushOverlay(ch.text, state.subtitle, ch.start, ch.end);
   }
   if (overlays.length > MAX_OVERLAYS) throw new Error("Terlalu banyak teks/subtitle. Naikkan jumlah kata per baris subtitle.");
   overlays.forEach((o, i) => fd.append("overlays", o.blob, `ov${i}.png`));

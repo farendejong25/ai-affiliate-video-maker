@@ -9,7 +9,7 @@ upload video mentah → tulis teks promosi → pilih suara AI → generate voice
 |---|---|
 | Upload | MP4 / MOV / WebM, portrait & landscape, preview, trim durasi, mode frame 9:16 (Penuh/crop, Latar blur, Utuh) |
 | Teks promosi | Banyak segmen teks, preset (Judul, Harga/Diskon, CTA), font, ukuran, warna, gaya outline/kotak, posisi (seret langsung di preview), waktu muncul/hilang |
-| Rekam suara sendiri | Teleprompter (gulir otomatis atau ketuk per baris), meter level mic, hitung mundur 3-2-1, percepat suara 0,8–1,6× tanpa suara jadi cempreng, potong hening otomatis, subtitle sinkron per baris, atau upload rekaman dari HP |
+| Rekam suara sendiri (dubbing) | Naskah dijadwalkan jadi subtitle yang jalan di video (kecepatan baca, pas-kan ke durasi video, geser di timeline), lalu rekam sambil video + subtitle diputar dengan hitung mundur 3-2-1. Rekaman otomatis sinkron dengan video. Bisa juga upload rekaman dari HP |
 | Suara AI | Bahasa Indonesia, 4 karakter (Perempuan natural, Laki-laki natural, Energik promosi, Santai & elegan), kecepatan bicara, tombol preview suara, tiap baris = 1 klip yang bisa digeser di timeline |
 | Subtitle | Otomatis dari narasi, sinkron per kata (timing dari provider TTS bila tersedia), jumlah kata per baris, gaya penuh |
 | Audio | Volume audio asli, volume voice-over, musik latar opsional (loop + fade-out) |

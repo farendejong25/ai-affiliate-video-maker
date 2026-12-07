@@ -24,7 +24,10 @@ const initial = {
   script: "",
   voiceMode: "ai", // 'ai' | 'record'
   exportResolution: 720, // 720 (HD) | 1080 (Full HD)
-  clips: [], // {id, text, start, duration, url, blob, words, character, speed, provider}
+  clips: [], // {id, source:'tts'|'recording'|'dub', text, start, duration, url, blob, words, ...}
+  cues: [], // jadwal subtitle naskah untuk mode dubbing {id, text, start, end}
+  readSpeed: 2.5, // kata per detik
+  muteOnRecord: true,
   texts: [],
   subtitle: {
     enabled: true, maxWords: 4, fontFamily: "Montserrat", fontSize: 70, bold: true, color: "#ffffff",
@@ -42,6 +45,8 @@ export const useProject = create((set, get) => ({
   ...initial,
   currentTime: 0,
   playing: false,
+  recordingLive: false, // sedang merekam sambil video diputar
+  countdown: 0,
   ttsConfig: null, // {providers, voices, defaultProvider, maxChars} | {error}
   hasPreviewed: false,
   hasExported: false,
@@ -110,6 +115,10 @@ export const useProject = create((set, get) => ({
       }),
     }),
   setVoiceMode: (voiceMode) => set({ voiceMode }),
+  setCues: (cues) => set({ cues }),
+  updateCue: (id, patch) => set({ cues: get().cues.map((c) => (c.id === id ? { ...c, ...patch } : c)) }),
+  setReadSpeed: (readSpeed) => set({ readSpeed }),
+  setMuteOnRecord: (muteOnRecord) => set({ muteOnRecord }),
   setExportResolution: (exportResolution) => set({ exportResolution }),
   removeClip: (id) => set({ clips: get().clips.filter((c) => c.id !== id), selection: null }),
 

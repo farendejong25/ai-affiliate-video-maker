@@ -1,21 +1,3 @@
-import { estimateWords } from "./subtitles.js";
-
-/**
- * Timing kata pada audio mentah berdasarkan tanda baris dari teleprompter.
- * marks[i] = detik saat baris i mulai dibaca (relatif awal rekaman).
- */
-export function wordsFromLineMarks(lines, marks, total) {
-  const words = [];
-  lines.forEach((line, i) => {
-    if (marks[i] == null) return;
-    const start = marks[i];
-    const end = marks.slice(i + 1).find((m) => m != null) ?? total;
-    if (end - start < 0.15) return;
-    for (const w of estimateWords(line, end - start)) words.push({ text: w.text, start: start + w.start, end: start + w.end });
-  });
-  return words;
-}
-
 /**
  * Hitung durasi di timeline & timing kata untuk klip rekaman berdasarkan
  * kecepatan (speed) dan potongan hening (srcStart..srcEnd).

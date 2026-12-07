@@ -68,8 +68,8 @@ export default function PreviewPlayer() {
       hits.push({ type: "text", id: item.id, bounds: L.box });
     }
     if (s.subtitle.enabled) {
-      const chunk = getSubtitleChunks(s.clips, s.subtitle.maxWords).find((ch) => t >= ch.start && t < ch.end);
-      const text = chunk?.text || (!s.playing && s.tab === "subtitle" && s.clips.length === 0 ? "Contoh subtitle narasi" : null);
+      const chunk = getSubtitleChunks(s.clips, s.subtitle.maxWords, s.cues).find((ch) => t >= ch.start && t < ch.end);
+      const text = chunk?.text || (!s.playing && s.tab === "subtitle" && s.clips.length === 0 && s.cues.length === 0 ? "Contoh subtitle narasi" : null);
       if (text) {
         const L = layoutText(ctx, text, s.subtitle, W, H);
         drawLayout(ctx, L);
@@ -99,6 +99,7 @@ export default function PreviewPlayer() {
     return { x: ((e.clientX - r.left) / r.width) * canvasRef.current.width, y: ((e.clientY - r.top) / r.height) * canvasRef.current.height };
   }
   function onPointerDown(e) {
+    if (useProject.getState().recordingLive) return;
     const p = toCanvas(e);
     const hit = [...hitRef.current].reverse().find(({ bounds: b }) => p.x >= b.left && p.x <= b.left + b.width && p.y >= b.top && p.y <= b.top + b.height);
     const s = useProject.getState();
@@ -136,6 +137,7 @@ export default function PreviewPlayer() {
             onPointerCancel={onPointerUp}
             onDoubleClick={() => useProject.getState().setPlaying(!useProject.getState().playing)}
           />
+          <RecordingOverlay />
           {!playing && (
             <span className="pointer-events-none absolute left-2 top-2 rounded bg-black/50 px-1.5 py-0.5 text-[10px] font-medium text-white">
               9:16 · seret teks untuk memindahkan
@@ -146,6 +148,35 @@ export default function PreviewPlayer() {
       </div>
       <Controls />
     </div>
+  );
+}
+
+function RecordingOverlay() {
+  const live = useProject((s) => s.recordingLive);
+  const countdown = useProject((s) => s.countdown);
+  if (!live) return null;
+  return (
+    <>
+      {countdown > 0 && (
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center bg-black/55 text-white">
+          <span className="text-8xl font-extrabold tabular-nums">{countdown}</span>
+          <span className="mt-2 text-sm font-medium">Bersiap membaca…</span>
+        </div>
+      )}
+      {countdown === 0 && (
+        <>
+          <span className="pointer-events-none absolute left-2 top-2 flex items-center gap-1.5 rounded-full bg-red-600 px-2.5 py-1 text-xs font-bold text-white">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-white" /> MEREKAM
+          </span>
+          <button
+            onClick={() => useProject.getState().setPlaying(false)}
+            className="absolute right-2 top-2 flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-bold text-neutral-900 shadow"
+          >
+            <span className="h-2.5 w-2.5 rounded-sm bg-red-600" /> Stop
+          </button>
+        </>
+      )}
+    </>
   );
 }
 

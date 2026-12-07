@@ -56,3 +56,17 @@ export function detectSpeechBounds(buffer) {
     end: Math.min(buffer.duration, (last + 1) * 0.02 + 0.25),
   };
 }
+
+export function pickRecorderMime() {
+  if (typeof MediaRecorder === "undefined") return null;
+  return ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"].find((m) => MediaRecorder.isTypeSupported(m)) || "";
+}
+
+export function micErrorMessage(e) {
+  if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined")
+    return "Browser tidak mengizinkan mikrofon di alamat ini. Buka aplikasi lewat http://localhost:5173 (bukan alamat IP), atau gunakan HTTPS.";
+  if (e?.name === "NotAllowedError") return "Izin mikrofon ditolak. Klik ikon gembok di address bar, izinkan mikrofon, lalu coba lagi.";
+  if (e?.name === "NotFoundError") return "Mikrofon tidak ditemukan. Sambungkan mikrofon atau earphone dengan mic.";
+  if (e?.name === "NotReadableError") return "Mikrofon sedang dipakai aplikasi lain (Zoom/WhatsApp, dll). Tutup aplikasi itu lalu coba lagi.";
+  return `Mikrofon tidak bisa dibuka: ${e?.message || e}`;
+}

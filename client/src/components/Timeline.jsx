@@ -3,6 +3,7 @@ import { useProject } from "../store/useProject.js";
 import { getSubtitleChunks } from "../lib/derived.js";
 import { clamp, fmtTime, round1 } from "../lib/format.js";
 import { cx } from "./ui.jsx";
+import { usesCues } from "../lib/cues.js";
 
 const LABEL_W = 76;
 const SNAP = 0.05;
@@ -23,7 +24,9 @@ export default function Timeline() {
   const clips = useProject((s) => s.clips);
   const subtitle = useProject((s) => s.subtitle);
   const selection = useProject((s) => s.selection);
-  const chunks = useMemo(() => getSubtitleChunks(clips, subtitle.maxWords), [clips, subtitle.maxWords]);
+  const cues = useProject((s) => s.cues);
+  const chunks = useMemo(() => getSubtitleChunks(clips, subtitle.maxWords, cues), [clips, subtitle.maxWords, cues]);
+  const cueMode = usesCues(clips, cues);
   const trackRef = useRef(null);
   const [width, setWidth] = useState(600);
 
@@ -55,6 +58,7 @@ export default function Timeline() {
     e.stopPropagation();
     e.preventDefault();
     const s = useProject.getState();
+    if (s.recordingLive) return;
     s.select({ type: kind, id: item.id });
     s.setTab(kind === "text" ? "teks" : "narasi");
     const x0 = e.clientX;
@@ -63,7 +67,12 @@ export default function Timeline() {
     const move = (ev) => {
       const dt = (ev.clientX - x0) / pps;
       const st = useProject.getState();
-      if (kind === "clip") {
+      if (kind === "cue") {
+        const upd = (p) => st.updateCue(item.id, p);
+        if (mode === "move") { const start = clamp(snap(o.start + dt), 0, Math.max(0, dur - len)); upd({ start, end: start + len }); }
+        else if (mode === "start") upd({ start: clamp(snap(o.start + dt), 0, o.end - 0.3) });
+        else upd({ end: clamp(snap(o.end + dt), o.start + 0.3, dur) });
+      } else if (kind === "clip") {
         st.updateClip(item.id, { start: round1(clamp(snap(o.start + dt), 0, Math.max(0, dur - 0.1))) });
       } else if (mode === "move") {
         const start = clamp(snap(o.start + dt), 0, Math.max(0, dur - len));
@@ -92,7 +101,7 @@ export default function Timeline() {
         <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-500">Timeline</h3>
         <span className="hidden text-[11px] text-neutral-400 sm:inline">Seret blok untuk mengatur waktu · tarik ujung teks untuk ubah durasi</span>
       </div>
-      <div className="relative space-y-1.5">
+      <div className="relative space-y-1.5 overflow-hidden">
         {/* Ruler */}
         <div className="flex">
           <div style={{ width: LABEL_W }} className="shrink-0" />
@@ -147,13 +156,27 @@ export default function Timeline() {
               )}
               title={c.text}
             >
-              <span className="truncate">🎙 {c.text}</span>
+              <span className="truncate">🎙 {c.source === "dub" ? "Rekaman suaramu" : c.text}</span>
             </div>
           ))}
         </Row>
 
-        <Row label="Subtitle" h="h-6">
-          {subtitle.enabled &&
+        <Row label={cueMode ? "Subtitle naskah" : "Subtitle"} h={cueMode ? "h-9" : "h-6"}>
+          {cueMode &&
+            cues.map((c) => (
+              <div
+                key={c.id}
+                onPointerDown={(e) => startDrag(e, "cue", c, "move")}
+                style={{ left: c.start * pps, width: Math.max(8, (Math.min(c.end, dur) - c.start) * pps) }}
+                className={cx("absolute top-1 flex h-7 cursor-grab items-center overflow-hidden rounded-md px-2 text-[11px] font-medium text-sky-950 active:cursor-grabbing", selection?.id === c.id ? "bg-sky-300 ring-2 ring-neutral-900" : "bg-sky-200")}
+                title={c.text}
+              >
+                <span className="truncate">{c.text}</span>
+                <span onPointerDown={(e) => startDrag(e, "cue", c, "start")} className="absolute inset-y-0 left-0 w-2 cursor-ew-resize hover:bg-white/50" />
+                <span onPointerDown={(e) => startDrag(e, "cue", c, "end")} className="absolute inset-y-0 right-0 w-2 cursor-ew-resize hover:bg-white/50" />
+              </div>
+            ))}
+          {!cueMode && subtitle.enabled &&
             chunks.map((ch) => (
               <div key={ch.id} style={{ left: ch.start * pps, width: Math.max(2, (ch.end - ch.start) * pps) }} className="absolute top-1 h-4 overflow-hidden rounded-sm border-r border-white bg-sky-200 px-1 text-[9px] leading-4 text-sky-900" title={ch.text}>
                 {ch.text}

@@ -27,7 +27,7 @@ function useKeyboard() {
       const tag = e.target.tagName;
       if (["INPUT", "TEXTAREA", "SELECT"].includes(tag) || e.target.isContentEditable) return;
       const s = useProject.getState();
-      if (!s.video || s.exportOpen) return;
+      if (!s.video || s.exportOpen || s.countdown > 0) return;
       if (e.code === "Space") { e.preventDefault(); s.setPlaying(!s.playing); }
       if (e.code === "ArrowLeft") s.setTime(s.currentTime - (e.shiftKey ? 1 : 0.1));
       if (e.code === "ArrowRight") s.setTime(s.currentTime + (e.shiftKey ? 1 : 0.1));
@@ -42,6 +42,7 @@ export default function App() {
   const video = useProject((s) => s.video);
   const tab = useProject((s) => s.tab);
   const setTab = useProject((s) => s.setTab);
+  const recordingLive = useProject((s) => s.recordingLive);
   useKeyboard();
   useEffect(() => { useProject.getState().loadTtsConfig(); }, []);
 
@@ -63,9 +64,10 @@ export default function App() {
                 <button
                   key={t.id}
                   onClick={() => setTab(t.id)}
+                  disabled={recordingLive}
                   className={cx(
                     "flex flex-1 flex-col items-center gap-1 border-b-2 px-1 py-2.5 text-[11px] font-semibold transition",
-                    tab === t.id ? "border-neutral-900 text-neutral-900" : "border-transparent text-neutral-500 hover:text-neutral-800"
+                    tab === t.id ? "border-neutral-900 text-neutral-900" : "border-transparent text-neutral-500 hover:text-neutral-800 disabled:opacity-40"
                   )}
                 >
                   <Icon name={t.icon} className="h-4 w-4" />

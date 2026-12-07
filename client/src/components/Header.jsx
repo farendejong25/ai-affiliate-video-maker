@@ -17,6 +17,7 @@ export function useSteps() {
 
 export default function Header() {
   const video = useProject((s) => s.video);
+  const recordingLive = useProject((s) => s.recordingLive);
   const steps = useSteps();
   const { setTab, setExportOpen, resetProject, setPlaying } = useProject.getState();
 
@@ -50,7 +51,7 @@ export default function Header() {
           </ol>
         )}
 
-        {video && (
+        {video && !recordingLive && (
           <div className="ml-auto flex items-center gap-2">
             <Button
               variant="ghost"

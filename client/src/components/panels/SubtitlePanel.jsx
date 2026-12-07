@@ -4,19 +4,24 @@ import { Section, Toggle, Slider, Button } from "../ui.jsx";
 import StyleEditor from "./StyleEditor.jsx";
 import { getSubtitleChunks } from "../../lib/derived.js";
 import { fmtTime } from "../../lib/format.js";
+import { usesCues } from "../../lib/cues.js";
 
 export default function SubtitlePanel() {
   const subtitle = useProject((s) => s.subtitle);
   const clips = useProject((s) => s.clips);
   const { setSubtitle, setTab, setTime, select } = useProject.getState();
-  const chunks = useMemo(() => getSubtitleChunks(clips, subtitle.maxWords), [clips, subtitle.maxWords]);
+  const cues = useProject((s) => s.cues);
+  const chunks = useMemo(() => getSubtitleChunks(clips, subtitle.maxWords, cues), [clips, subtitle.maxWords, cues]);
+  const fromScript = usesCues(clips, cues);
   const exact = clips.length > 0 && clips.every((c) => c.words?.length);
 
   return (
     <>
       <Section title="Subtitle otomatis">
         <Toggle label="Tampilkan subtitle dari narasi" checked={subtitle.enabled} onChange={(v) => setSubtitle({ enabled: v })} />
-        {clips.length === 0 ? (
+        {fromScript ? (
+          <p className="text-xs text-neutral-500">{chunks.length} baris subtitle · dari jadwal naskah (atur di tab Suara atau geser di timeline)</p>
+        ) : clips.length === 0 ? (
           <div className="rounded-lg bg-neutral-50 p-3 text-sm text-neutral-600">
             Subtitle dibuat otomatis dari voice-over.{" "}
             <Button variant="secondary" size="sm" className="mt-2 w-full" onClick={() => setTab("narasi")}>Buat voice-over dulu</Button>
