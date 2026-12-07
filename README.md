@@ -24,7 +24,7 @@ client/   React + Vite + Tailwind CSS v4 + Zustand
   src/hooks/usePlaybackEngine.js  preview real-time: video sebagai jam utama, voice-over & musik disinkronkan (Web Audio gain)
   src/lib/exportProject.js  menyusun data export
 server/   Node.js + Express
-  src/tts/providers/      edge.js (gratis), elevenlabs.js, openai.js — tambah provider baru di sini
+  src/tts/providers/      edge.js (gratis), google.js, elevenlabs.js, openai.js — tambah provider baru di sini
   src/render/buildArgs.js filter graph FFmpeg (scale/crop/blur, overlay teks, mix audio)
   src/render/jobs.js      antrian render + progress
 ```
@@ -61,10 +61,11 @@ Atur di `server/.env` (lihat `server/.env.example`):
 | Provider | Key | Catatan |
 |---|---|---|
 | `edge` | tidak perlu | Default gratis. Suara neural `id-ID-GadisNeural` & `id-ID-ArdiNeural`, ada timing per kata. Layanan tidak resmi dari Microsoft Edge Read Aloud; untuk produksi komersial gunakan provider berbayar. |
+| `google` | `GOOGLE_TTS_API_KEY` | Google Cloud Text-to-Speech. Free tier Chirp 3 HD ±1 juta karakter/bulan (butuh billing aktif). Suara terbaik `id-ID` dipilih otomatis (Chirp 3 HD → Neural2 → WaveNet); timing subtitle diestimasi. |
 | `elevenlabs` | `ELEVENLABS_API_KEY` | Model `eleven_multilingual_v2`, timing per karakter untuk subtitle presisi. Voice id bisa diganti per karakter. |
 | `openai` | `OPENAI_API_KEY` | `gpt-4o-mini-tts` dengan instruksi gaya bicara; timing subtitle diestimasi. |
 
-`TTS_PROVIDER=auto` memilih ElevenLabs → OpenAI → Edge sesuai key yang tersedia. Semua provider yang aktif bisa dipilih di UI.
+`TTS_PROVIDER=auto` memilih ElevenLabs → Google → OpenAI → Edge sesuai key yang tersedia. Semua provider yang aktif bisa dipilih di UI.
 
 ## Batasan MVP
 

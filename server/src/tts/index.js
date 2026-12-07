@@ -1,8 +1,9 @@
 import { edgeProvider } from "./providers/edge.js";
 import { elevenlabsProvider } from "./providers/elevenlabs.js";
 import { openaiProvider } from "./providers/openai.js";
+import { googleProvider } from "./providers/google.js";
 
-const PROVIDERS = [elevenlabsProvider, openaiProvider, edgeProvider];
+const PROVIDERS = [elevenlabsProvider, googleProvider, openaiProvider, edgeProvider];
 
 export const listProviders = () =>
   PROVIDERS.filter((p) => p.isConfigured()).map((p) => ({ id: p.id, label: p.label, speedRange: p.speedRange }));
