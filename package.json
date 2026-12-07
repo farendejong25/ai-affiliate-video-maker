@@ -1,0 +1,15 @@
+{
+  "name": "ai-affiliate-video-maker",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Buat video affiliate 9:16 dengan voice-over AI dan subtitle otomatis",
+  "scripts": {
+    "setup": "npm install && npm install --prefix server && npm install --prefix client && node -e \"const f=require('fs');if(!f.existsSync('server/.env'))f.copyFileSync('server/.env.example','server/.env')\"",
+    "dev": "concurrently -n api,web -c gray,blue \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
+    "build": "npm run build --prefix client",
+    "start": "npm start --prefix server"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}
