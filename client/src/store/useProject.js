@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { uid, clamp } from "../lib/format.js";
 import { fetchTtsConfig } from "../lib/api.js";
+import { recordingTiming } from "../lib/recording.js";
 
 export const TEXT_PRESETS = {
   title: { text: "PRODUK VIRAL! 🔥", fontFamily: "Anton", fontSize: 110, bold: false, color: "#ffffff", mode: "outline", strokeColor: "#000000", y: 0.16 },
@@ -21,6 +22,8 @@ const initial = {
   fit: "blur",
   tts: { provider: null, character: "female_natural", speed: 1 },
   script: "",
+  voiceMode: "ai", // 'ai' | 'record'
+  exportResolution: 720, // 720 (HD) | 1080 (Full HD)
   clips: [], // {id, text, start, duration, url, blob, words, character, speed, provider}
   texts: [],
   subtitle: {
@@ -97,6 +100,17 @@ export const useProject = create((set, get) => ({
   setClips: (clips) => set({ clips }),
   addClip: (clip) => set({ clips: [...get().clips, { id: uid(), ...clip }] }),
   updateClip: (id, patch) => set({ clips: get().clips.map((c) => (c.id === id ? { ...c, ...patch } : c)) }),
+  /** Ubah kecepatan / potong hening klip rekaman lalu hitung ulang durasi & subtitle. */
+  updateRecording: (id, patch) =>
+    set({
+      clips: get().clips.map((c) => {
+        if (c.id !== id) return c;
+        const next = { ...c, ...patch };
+        return { ...next, ...recordingTiming(next) };
+      }),
+    }),
+  setVoiceMode: (voiceMode) => set({ voiceMode }),
+  setExportResolution: (exportResolution) => set({ exportResolution }),
   removeClip: (id) => set({ clips: get().clips.filter((c) => c.id !== id), selection: null }),
 
   // ---------- Teks ----------

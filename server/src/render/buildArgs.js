@@ -1,7 +1,10 @@
-// Menyusun argumen FFmpeg untuk export 1080x1920, 9:16, 30 FPS, MP4 (H.264 + AAC).
-export const OUT_W = 1080;
-export const OUT_H = 1920;
+// Menyusun argumen FFmpeg untuk export 9:16, 30 FPS, MP4 (H.264 + AAC).
+// Resolusi: HD 720x1280 (default) atau Full HD 1080x1920.
 export const OUT_FPS = 30;
+const RES = {
+  720: { w: 720, h: 1280, maxrate: "5M", bufsize: "10M" },
+  1080: { w: 1080, h: 1920, maxrate: "10M", bufsize: "20M" },
+};
 
 const num = (v, def, min, max) => {
   const n = Number(v);
@@ -15,7 +18,7 @@ const f3 = (n) => Number(n).toFixed(3);
  * @param {string} o.video path video sumber
  * @param {boolean} o.videoHasAudio
  * @param {string|null} o.music path musik latar
- * @param {{path:string,start:number}[]} o.clips voice-over
+ * @param {{path:string,start:number,speed?:number,srcStart?:number,srcEnd?:number|null}[]} o.clips voice-over
  * @param {{path:string,x:number,y:number,start:number,end:number}[]} o.overlays PNG teks/subtitle
  * @param {object} o.settings
  * @param {string} o.output
@@ -27,6 +30,9 @@ export function buildFfmpegArgs({ video, videoHasAudio, music, clips, overlays, 
   const vOrig = num(settings.originalVolume, 1, 0, 2);
   const vVoice = num(settings.voiceVolume, 1, 0, 2);
   const vMusic = num(settings.musicVolume, 0.3, 0, 2);
+  const res = RES[Number(settings.resolution) === 1080 ? 1080 : 720];
+  const OUT_W = res.w;
+  const OUT_H = res.h;
 
   const args = ["-y", "-hide_banner", "-nostats", "-progress", "pipe:1"];
   args.push("-ss", f3(trimStart), "-t", f3(duration), "-i", video); // 0
@@ -93,7 +99,13 @@ export function buildFfmpegArgs({ video, videoHasAudio, music, clips, overlays, 
   }
   clipInputs.forEach((c, i) => {
     const ms = Math.round(Math.max(0, c.start) * 1000);
-    f.push(`[${c.idx}:a]${fmt},adelay=${ms}:all=1,volume=${vVoice}[avo${i}]`);
+    const speed = num(c.speed, 1, 0.5, 2);
+    const s0 = num(c.srcStart, 0, 0, 1e5);
+    const trim = c.srcEnd != null && Number.isFinite(Number(c.srcEnd)) && Number(c.srcEnd) > s0
+      ? `atrim=start=${f3(s0)}:end=${f3(c.srcEnd)},asetpts=PTS-STARTPTS,`
+      : s0 > 0 ? `atrim=start=${f3(s0)},asetpts=PTS-STARTPTS,` : "";
+    const tempo = Math.abs(speed - 1) > 0.001 ? `atempo=${speed.toFixed(3)},` : "";
+    f.push(`[${c.idx}:a]${trim}${tempo}${fmt},adelay=${ms}:all=1,volume=${vVoice}[avo${i}]`);
     mix.push(`[avo${i}]`);
   });
   if (musicIdx !== null && vMusic > 0) {
@@ -105,7 +117,8 @@ export function buildFfmpegArgs({ video, videoHasAudio, music, clips, overlays, 
   args.push("-filter_complex", f.join(";"));
   args.push("-map", "[vout]", "-map", "[aout]");
   args.push(
-    "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-profile:v", "high",
+    "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-maxrate", res.maxrate, "-bufsize", res.bufsize,
+    "-profile:v", "high", "-level", "4.1",
     "-r", String(OUT_FPS), "-pix_fmt", "yuv420p",
     "-c:a", "aac", "-b:a", "192k", "-ar", "44100",
     "-t", f3(duration), "-movflags", "+faststart", output

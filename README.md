@@ -9,11 +9,12 @@ upload video mentah → tulis teks promosi → pilih suara AI → generate voice
 |---|---|
 | Upload | MP4 / MOV / WebM, portrait & landscape, preview, trim durasi, mode frame 9:16 (Penuh/crop, Latar blur, Utuh) |
 | Teks promosi | Banyak segmen teks, preset (Judul, Harga/Diskon, CTA), font, ukuran, warna, gaya outline/kotak, posisi (seret langsung di preview), waktu muncul/hilang |
+| Rekam suara sendiri | Teleprompter (gulir otomatis atau ketuk per baris), meter level mic, hitung mundur 3-2-1, percepat suara 0,8–1,6× tanpa suara jadi cempreng, potong hening otomatis, subtitle sinkron per baris, atau upload rekaman dari HP |
 | Suara AI | Bahasa Indonesia, 4 karakter (Perempuan natural, Laki-laki natural, Energik promosi, Santai & elegan), kecepatan bicara, tombol preview suara, tiap baris = 1 klip yang bisa digeser di timeline |
 | Subtitle | Otomatis dari narasi, sinkron per kata (timing dari provider TTS bila tersedia), jumlah kata per baris, gaya penuh |
 | Audio | Volume audio asli, volume voice-over, musik latar opsional (loop + fade-out) |
 | Timeline | Track Video/Teks/Voice-over/Subtitle, seret blok, tarik ujung teks untuk durasi, klik ruler untuk seek |
-| Export | MP4 H.264 + AAC, 1080×1920, 9:16, 30 FPS, progress upload & render, preview hasil, tombol download |
+| Export | MP4 H.264 + AAC, HD 720×1280 (default) atau Full HD 1080×1920, 9:16, 30 FPS, progress upload & render, preview hasil, tombol download |
 
 ## Arsitektur
 
@@ -72,6 +73,7 @@ Atur di `server/.env` (lihat `server/.env.example`):
 - Video maks 500 MB / 10 menit (ubah `MAX_UPLOAD_MB`). Job render & file sementara dihapus otomatis setelah 1 jam.
 - Video HEVC (H.265) dari iPhone mungkin tidak bisa dipreview di Chrome/Firefox; gunakan H.264 atau WebM.
 - Data proyek belum disimpan (refresh = mulai lagi).
+- Rekam suara butuh akses mikrofon: buka lewat `http://localhost` atau HTTPS (browser memblokir mic di alamat `http://192.168...`).
 
 ## Ide pengembangan berikutnya
 

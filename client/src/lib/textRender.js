@@ -131,9 +131,9 @@ export function drawVideoFrame(ctx, video, W, H, fit, blurCanvas) {
 }
 
 /** Render teks ke PNG terpotong (untuk export). */
-export async function renderTextPng(text, style) {
+export async function renderTextPng(text, style, W = OUT_W, H = OUT_H) {
   const measure = document.createElement("canvas").getContext("2d");
-  const L = layoutText(measure, text, style, OUT_W, OUT_H);
+  const L = layoutText(measure, text, style, W, H);
   const c = document.createElement("canvas");
   c.width = Math.max(1, L.bounds.width);
   c.height = Math.max(1, L.bounds.height);

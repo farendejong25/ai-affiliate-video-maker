@@ -67,7 +67,13 @@ router.post(
       }
       const clipMeta = Array.isArray(config.clips) ? config.clips : [];
       const ovMeta = Array.isArray(config.overlays) ? config.overlays : [];
-      const clips = (files.clips || []).map((f, i) => ({ path: f.path, start: Number(clipMeta[i]?.start) || 0 }));
+      const clips = (files.clips || []).map((f, i) => ({
+        path: f.path,
+        start: Number(clipMeta[i]?.start) || 0,
+        speed: Number(clipMeta[i]?.speed) || 1,
+        srcStart: Number(clipMeta[i]?.srcStart) || 0,
+        srcEnd: clipMeta[i]?.srcEnd ?? null,
+      }));
       const overlays = (files.overlays || []).map((f, i) => ({
         path: f.path,
         x: Number(ovMeta[i]?.x) || 0,

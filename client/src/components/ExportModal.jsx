@@ -2,13 +2,13 @@ import React, { useEffect, useRef, useState } from "react";
 import { useProject } from "../store/useProject.js";
 import { buildExportForm } from "../lib/exportProject.js";
 import { startExport, getExportStatus, cancelExport, downloadUrl } from "../lib/api.js";
-import { Button, Icon, Spinner, cx } from "./ui.jsx";
+import { Button, Icon, Spinner, Segmented, cx } from "./ui.jsx";
 import { fmtTime } from "../lib/format.js";
 
 const STAGES = [
   { key: "prepare", label: "Menyiapkan teks & subtitle" },
   { key: "upload", label: "Mengunggah ke server" },
-  { key: "render", label: "Merender video 1080×1920" },
+  { key: "render", label: "Merender video" },
 ];
 
 export default function ExportModal() {
@@ -17,6 +17,9 @@ export default function ExportModal() {
   const dur = useProject((s) => s.trim.end - s.trim.start);
   const clips = useProject((s) => s.clips.length);
   const texts = useProject((s) => s.texts.length);
+  const resolution = useProject((s) => s.exportResolution);
+  const setResolution = useProject((s) => s.setExportResolution);
+  const resLabel = resolution === 1080 ? "1080×1920" : "720×1280";
   const [stage, setStage] = useState(null); // prepare|upload|render|done|error
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState(null);
@@ -82,8 +85,21 @@ export default function ExportModal() {
           )}
         </div>
 
+        <div className="mb-3">
+          <p className="mb-1.5 text-sm font-medium text-neutral-700">Kualitas</p>
+          <Segmented
+            value={String(resolution)}
+            onChange={(v) => !busy && setResolution(Number(v))}
+            options={[{ value: "720", label: "HD 720p (disarankan)" }, { value: "1080", label: "Full HD 1080p" }]}
+          />
+          <p className="mt-1.5 text-xs text-neutral-500">
+            {resolution === 720
+              ? "Ukuran file lebih kecil dan tidak pecah saat dikompres ulang oleh aplikasi affiliate."
+              : "Lebih tajam, tapi file lebih besar. Beberapa aplikasi mengompres ulang video Full HD."}
+          </p>
+        </div>
         <dl className="grid grid-cols-3 gap-2 text-center">
-          {[["Format", "MP4 · H.264"], ["Resolusi", "1080×1920"], ["Rasio · FPS", "9:16 · 30"], ["Durasi", fmtTime(dur, true)], ["Voice-over", `${clips} klip`], ["Teks", `${texts} item`]].map(([k, v]) => (
+          {[["Format", "MP4 · H.264"], ["Resolusi", resLabel], ["Rasio · FPS", "9:16 · 30"], ["Durasi", fmtTime(dur, true)], ["Voice-over", `${clips} klip`], ["Teks", `${texts} item`]].map(([k, v]) => (
             <div key={k} className="rounded-lg bg-neutral-50 px-2 py-2">
               <dt className="text-[10px] font-semibold uppercase tracking-wide text-neutral-400">{k}</dt>
               <dd className="text-sm font-semibold">{v}</dd>

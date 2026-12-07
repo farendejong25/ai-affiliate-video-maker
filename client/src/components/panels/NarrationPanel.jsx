@@ -1,7 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useProject } from "../../store/useProject.js";
 import { synthesize } from "../../lib/api.js";
-import { Section, Slider, Button, Icon, Select, NumberInput, Spinner, cx } from "../ui.jsx";
+import { Section, Slider, Button, Icon, Select, NumberInput, Spinner, Segmented, Toggle, cx } from "../ui.jsx";
+import Teleprompter from "../Teleprompter.jsx";
+import { decodeAudio, encodeWav, detectSpeechBounds } from "../../lib/audioUtils.js";
+import { estimateWords } from "../../lib/subtitles.js";
+import { recordingTiming } from "../../lib/recording.js";
 import { fmtTime, round1 } from "../../lib/format.js";
 
 const SAMPLE = "Halo kak! Produk ini lagi diskon besar hari ini, jangan sampai kehabisan ya.";
@@ -20,12 +24,15 @@ export default function NarrationPanel() {
   const script = useProject((s) => s.script);
   const clips = useProject((s) => s.clips);
   const dur = useProject((s) => s.trim.end - s.trim.start);
-  const { setTts, setScript, setClips, updateClip, removeClip, toast, select, setTab } = useProject.getState();
+  const voiceMode = useProject((s) => s.voiceMode);
+  const { setTts, setScript, setClips, updateClip, updateRecording, removeClip, toast, select, setTab, setVoiceMode } = useProject.getState();
 
   const [busy, setBusy] = useState(null); // {kind:'generate'|'preview'|'clip', id, progress}
   const [playingId, setPlayingId] = useState(null);
   const [offset, setOffset] = useState(0.3);
   const abortRef = useRef(null);
+  const uploadRef = useRef(null);
+  const [prompter, setPrompter] = useState(false);
 
   useEffect(() => {
     if (!previewAudio) return;
@@ -39,27 +46,49 @@ export default function NarrationPanel() {
     };
   }, []);
 
-  if (config?.error) {
-    return (
-      <Section title="Suara AI">
-        <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{config.error}</p>
-        <Button variant="secondary" size="sm" onClick={() => useProject.getState().loadTtsConfig()}>
-          <Icon name="refresh" /> Coba lagi
-        </Button>
-      </Section>
-    );
-  }
-  if (!config) {
-    return (
-      <div className="flex items-center gap-2 p-6 text-sm text-neutral-500">
-        <Spinner /> Memuat konfigurasi suara AI…
-      </div>
-    );
-  }
-
-  const provider = config.providers.find((p) => p.id === tts.provider) || config.providers[0];
+  const aiReady = config && !config.error;
+  const provider = aiReady ? config.providers.find((p) => p.id === tts.provider) || config.providers[0] : null;
   const paragraphs = splitParagraphs(script);
   const req = (text, character = tts.character) => ({ text, character, speed: tts.speed, provider: provider.id });
+
+  // ---------- Rekam suara sendiri ----------
+  function addRecording({ blob, url, rawDuration, rawWords, bounds }, text) {
+    const prev = clips.find((c) => c.source === "recording");
+    const clip = {
+      id: Math.random().toString(36).slice(2, 10),
+      source: "recording", text, start: Math.round(Math.max(0, offset) * 10) / 10, url, blob,
+      rawDuration, rawWords, bounds, trimSilence: true, speed: prev?.speed || 1,
+    };
+    Object.assign(clip, recordingTiming(clip));
+    setClips([clip]);
+    const end = clip.start + clip.duration;
+    toast(`Rekaman tersimpan (${clip.duration.toFixed(1)} dtk)`, "success");
+    if (end > dur + 0.05) toast(`Rekaman (${end.toFixed(1)} dtk) lebih panjang dari video (${dur.toFixed(1)} dtk). Naikkan kecepatan suara agar tidak terpotong.`, "warning");
+  }
+
+  async function uploadRecording(file) {
+    if (!file) return;
+    if (!file.type.startsWith("audio/") && !/\.(mp3|wav|m4a|aac|ogg|webm|opus)$/i.test(file.name)) {
+      toast("File harus berupa audio (MP3, M4A, WAV, OGG).");
+      return;
+    }
+    if (file.size > 80 * 1024 * 1024) { toast("Ukuran rekaman maksimal 80 MB."); return; }
+    setBusy({ kind: "upload" });
+    try {
+      const buffer = await decodeAudio(file);
+      const blob = encodeWav(buffer);
+      const bounds = detectSpeechBounds(buffer);
+      const text = paragraphs.join(" ");
+      const rawWords = estimateWords(text, bounds.end - bounds.start).map((w) => ({ ...w, start: w.start + bounds.start, end: w.end + bounds.start }));
+      addRecording({ blob, url: URL.createObjectURL(blob), rawDuration: buffer.duration, rawWords, bounds }, text);
+      if (!text) toast("Tulis naskah di kolom teks agar subtitle bisa dibuat dari rekaman ini.", "warning");
+    } catch {
+      toast("Rekaman tidak dapat dibaca. Coba format MP3 atau M4A.");
+    } finally {
+      setBusy(null);
+      uploadRef.current.value = "";
+    }
+  }
 
   function playUrl(url, id) {
     if (playingId === id) { previewAudio.pause(); return; }
@@ -142,10 +171,38 @@ export default function NarrationPanel() {
           placeholder={"Contoh:\nKak, ini dia serum yang lagi viral di TikTok!\nCuma 7 hari, kulit langsung kelihatan lebih cerah.\nLagi diskon 50% — klik keranjang kuning sekarang!"}
           className="w-full resize-y rounded-lg border border-neutral-300 p-3 text-sm leading-relaxed focus:border-neutral-900 focus:outline-none"
         />
-        <p className="text-xs text-neutral-500">Setiap baris menjadi satu klip suara, sehingga posisinya bisa diatur di timeline.</p>
+        <p className="text-xs text-neutral-500">
+          {voiceMode === "record"
+            ? "Setiap baris tampil satu per satu di teleprompter. Baris pendek lebih mudah dibaca dan subtitle-nya lebih sinkron."
+            : "Setiap baris menjadi satu klip suara, sehingga posisinya bisa diatur di timeline."}
+        </p>
       </Section>
 
-      <Section title="2 · Pilih suara AI">
+      <Section title="2 · Sumber suara">
+        <Segmented
+          value={voiceMode}
+          onChange={setVoiceMode}
+          options={[{ value: "ai", label: "🤖 Suara AI" }, { value: "record", label: "🎙 Rekam sendiri" }]}
+        />
+      </Section>
+
+      {voiceMode === "ai" && !aiReady && (
+        <Section title="Suara AI">
+          {config?.error ? (
+            <>
+              <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{config.error}</p>
+              <Button variant="secondary" size="sm" onClick={() => useProject.getState().loadTtsConfig()}>
+                <Icon name="refresh" /> Coba lagi
+              </Button>
+            </>
+          ) : (
+            <div className="flex items-center gap-2 text-sm text-neutral-500"><Spinner /> Memuat konfigurasi suara AI…</div>
+          )}
+        </Section>
+      )}
+      {voiceMode === "ai" && aiReady && (
+        <>
+      <Section title="3 · Pilih suara AI">
         {config.providers.length > 1 && (
           <Select
             value={provider.id}
@@ -197,7 +254,7 @@ export default function NarrationPanel() {
         />
       </Section>
 
-      <Section title="3 · Generate voice-over">
+      <Section title="4 · Generate voice-over">
         <div className="flex items-end gap-2">
           <label className="w-28 shrink-0">
             <span className="mb-1 block text-xs font-medium text-neutral-600">Mulai di (dtk)</span>
@@ -213,9 +270,42 @@ export default function NarrationPanel() {
             </Button>
           )}
         </div>
-        {clips.length > 0 && <p className="text-xs text-neutral-500">Generate ulang akan mengganti semua klip suara di bawah.</p>}
+        {clips.length > 0 && <p className="text-xs text-neutral-500">Generate akan mengganti voice-over yang ada di bawah.</p>}
 
-        {clips.length > 0 && (
+      </Section>
+        </>
+      )}
+
+      {voiceMode === "record" && (
+        <Section title="3 · Rekam suaramu">
+          <p className="text-sm text-neutral-600">
+            Teks naskah akan tampil besar dan bergulir seperti teleprompter. Kamu tinggal membacanya, lalu suara bisa dipercepat setelahnya.
+          </p>
+          <div className="flex items-end gap-2">
+            <label className="w-28 shrink-0">
+              <span className="mb-1 block text-xs font-medium text-neutral-600">Mulai di (dtk)</span>
+              <NumberInput value={offset} onChange={(v) => setOffset(Math.max(0, v))} min={0} />
+            </label>
+            <Button
+              className="flex-1"
+              onClick={() => { previewAudio.pause(); useProject.getState().setPlaying(false); setPrompter(true); }}
+              disabled={!paragraphs.length || !!busy}
+            >
+              <Icon name="mic" /> {clips.some((c) => c.source === "recording") ? "Rekam ulang" : "Mulai rekam"}
+            </Button>
+          </div>
+          {!paragraphs.length && <p className="text-xs text-amber-700">Tulis naskah di kolom teks di atas dulu.</p>}
+          <Button variant="secondary" size="sm" className="w-full" loading={busy?.kind === "upload"} onClick={() => uploadRef.current.click()}>
+            <Icon name="upload" /> Atau upload rekaman dari HP
+          </Button>
+          <input ref={uploadRef} type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac" className="hidden" onChange={(e) => uploadRecording(e.target.files?.[0])} />
+          <p className="text-xs text-neutral-500">Rekam di tempat yang tenang, jarak HP/mic ±20 cm. Rekaman baru akan mengganti voice-over sebelumnya.</p>
+        </Section>
+      )}
+
+      {clips.length > 0 && (
+      <Section title={`Voice-over (${clips.length} klip)`}>
+        {(
           <ul className="space-y-2">
             {clips.map((c, i) => {
               const over = c.start + c.duration > dur + 0.05;
@@ -230,35 +320,66 @@ export default function NarrationPanel() {
                       <Icon name={playingId === c.id ? "pause" : "play"} fill className="h-3.5 w-3.5" />
                     </button>
                     <p className="flex-1 text-xs leading-snug text-neutral-700">
-                      <span className="font-bold text-neutral-400">#{i + 1} </span>{c.text}
+                      <span className="font-bold text-neutral-400">{c.source === "recording" ? "🎙 Rekaman · " : `#${i + 1} `}</span>{c.text || "(tanpa naskah)"}
                     </p>
                   </div>
                   <div className="mt-2 flex items-center gap-2">
                     <span className="text-[11px] text-neutral-500">Mulai</span>
-                    <NumberInput className="h-7 w-20" value={c.start} min={0} onChange={(v) => updateClip(c.id, { start: Math.max(0, v) })} />
+                    <span className="w-20 shrink-0"><NumberInput className="h-7" value={c.start} min={0} onChange={(v) => updateClip(c.id, { start: Math.max(0, v) })} /></span>
                     <span className={cx("text-[11px] tabular-nums", over ? "font-semibold text-amber-700" : "text-neutral-500")}>
                       {c.duration.toFixed(1)} dtk{over && " · melewati video"}
                     </span>
                     <div className="ml-auto flex">
+                      {c.source !== "recording" && (
                       <button title="Generate ulang dengan suara terpilih" onClick={(e) => { e.stopPropagation(); regenerate(c); }} className="rounded p-1.5 text-neutral-500 hover:bg-neutral-100" disabled={!!busy}>
                         {busy?.id === c.id ? <Spinner className="h-4 w-4" /> : <Icon name="refresh" />}
                       </button>
+                      )}
                       <button title="Hapus klip" onClick={(e) => { e.stopPropagation(); removeClip(c.id); }} className="rounded p-1.5 text-neutral-500 hover:bg-red-50 hover:text-red-600">
                         <Icon name="trash" />
                       </button>
                     </div>
                   </div>
+                  {c.source === "recording" && (
+                    <div className="mt-3 space-y-2 border-t border-neutral-100 pt-3" onClick={(e) => e.stopPropagation()}>
+                      <Slider
+                        label="Percepat suara"
+                        value={c.speed}
+                        min={0.8}
+                        max={1.6}
+                        step={0.05}
+                        onChange={(v) => updateRecording(c.id, { speed: v })}
+                        format={(v) => `${v.toFixed(2)}×`}
+                      />
+                      <div className="flex gap-1.5">
+                        {[1, 1.1, 1.2, 1.3].map((v) => (
+                          <button key={v} onClick={() => updateRecording(c.id, { speed: v })} className={cx("flex-1 rounded-md border py-1 text-xs font-semibold", Math.abs(c.speed - v) < 0.01 ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 hover:border-neutral-500")}>
+                            {v}×
+                          </button>
+                        ))}
+                      </div>
+                      <Toggle label="Potong hening di awal & akhir" checked={c.trimSilence} onChange={(v) => updateRecording(c.id, { trimSilence: v })} />
+                    </div>
+                  )}
                 </li>
               );
             })}
           </ul>
         )}
-        {clips.length > 0 && (
+        {(
           <Button variant="secondary" size="sm" className="w-full" onClick={() => setTab("subtitle")}>
             Lanjut atur subtitle →
           </Button>
         )}
       </Section>
+      )}
+      {prompter && (
+        <Teleprompter
+          lines={paragraphs}
+          onCancel={() => setPrompter(false)}
+          onFinish={(rec) => { setPrompter(false); addRecording(rec, paragraphs.join(" ")); }}
+        />
+      )}
     </>
   );
 }

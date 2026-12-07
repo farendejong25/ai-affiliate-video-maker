@@ -2,7 +2,7 @@
 // Jika provider memberi timing per kata (Edge/ElevenLabs) dipakai langsung,
 // jika tidak, timing diestimasi proporsional terhadap panjang kata.
 
-function estimateWords(text, duration) {
+export function estimateWords(text, duration) {
   const tokens = text.split(/\s+/).filter(Boolean);
   if (!tokens.length) return [];
   const lead = Math.min(0.1, duration * 0.03);

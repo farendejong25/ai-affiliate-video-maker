@@ -79,12 +79,16 @@ export function usePlaybackEngine(videoRef, onFrame) {
     }
   }
 
-  function syncEl(el, local, shouldPlay) {
+  function syncEl(el, local, shouldPlay, rate = 1) {
     if (shouldPlay) {
+      if (el.playbackRate !== rate) {
+        el.preservesPitch = true; // percepat tanpa suara jadi cempreng
+        el.playbackRate = rate;
+      }
       if (el.paused) {
         el.currentTime = local;
         el.play().catch(() => {});
-      } else if (Math.abs(el.currentTime - local) > DRIFT) {
+      } else if (Math.abs(el.currentTime - local) > DRIFT * rate) {
         el.currentTime = local;
       }
     } else if (!el.paused) {
@@ -149,7 +153,10 @@ export function usePlaybackEngine(videoRef, onFrame) {
         live.add(clip.id);
         const el = clipEl(clip);
         const local = t - clip.start;
-        syncEl(el, local, s.playing && local >= 0 && local < clip.duration - 0.02);
+        const rate = clip.speed || 1;
+        // posisi di file audio asli (memperhitungkan potong hening & kecepatan)
+        const src = (clip.srcStart || 0) + local * rate;
+        syncEl(el, src, s.playing && local >= 0 && local < clip.duration - 0.02, rate);
       }
       // hapus elemen clip yang sudah dihapus
       audioRef.current.els.forEach((entry, id) => {

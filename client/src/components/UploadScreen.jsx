@@ -71,7 +71,7 @@ export default function UploadScreen() {
           <Icon name="sparkle" className="h-3.5 w-3.5" /> TikTok · Shopee Video · Instagram Reels
         </span>
         <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Buat video affiliate dalam hitungan menit</h1>
-        <p className="mt-3 text-neutral-600">Upload video mentah, tulis teks promosi, biarkan AI mengisi suaranya. Export 1080×1920 siap posting.</p>
+        <p className="mt-3 text-neutral-600">Upload video mentah, tulis teks promosi, isi suaranya dengan AI atau rekam suaramu sendiri. Export HD 9:16 siap posting.</p>
       </div>
 
       <div

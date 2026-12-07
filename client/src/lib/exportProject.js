@@ -8,13 +8,15 @@ const MAX_OVERLAYS = 290;
 export async function buildExportForm(state) {
   await preloadFonts();
   const duration = state.trim.end - state.trim.start;
+  const height = state.exportResolution === 1080 ? 1920 : 1280;
+  const width = (height * 9) / 16;
   const fd = new FormData();
   fd.append("video", state.video.file, state.video.name);
 
   const overlays = [];
   const pushOverlay = async (text, style, start, end) => {
     if (!text.trim() || start >= duration || end <= start) return;
-    const { blob, x, y } = await renderTextPng(text, style);
+    const { blob, x, y } = await renderTextPng(text, style, width, height);
     overlays.push({ blob, meta: { x, y, start: Math.max(0, start), end: Math.min(duration, end) } });
   };
   for (const t of state.texts) await pushOverlay(t.text, t, t.start, t.end);
@@ -25,7 +27,8 @@ export async function buildExportForm(state) {
   overlays.forEach((o, i) => fd.append("overlays", o.blob, `ov${i}.png`));
 
   const clips = state.clips.filter((c) => c.start < duration);
-  clips.forEach((c, i) => fd.append("clips", c.blob, `clip${i}.mp3`));
+  const ext = (b) => ({ "audio/wav": "wav", "audio/mpeg": "mp3", "audio/mp4": "m4a", "audio/x-m4a": "m4a", "audio/webm": "webm", "audio/ogg": "ogg" })[b.type.split(";")[0]] || "audio";
+  clips.forEach((c, i) => fd.append("clips", c.blob, `clip${i}.${ext(c.blob)}`));
   if (state.audio.music) fd.append("music", state.audio.music.file, state.audio.music.name);
 
   fd.append(
@@ -35,11 +38,12 @@ export async function buildExportForm(state) {
         trimStart: state.trim.start,
         duration,
         fit: state.fit,
+        resolution: height,
         originalVolume: state.audio.originalVolume,
         voiceVolume: state.audio.voiceVolume,
         musicVolume: state.audio.musicVolume,
       },
-      clips: clips.map((c) => ({ start: c.start })),
+      clips: clips.map((c) => ({ start: c.start, speed: c.speed || 1, srcStart: c.srcStart || 0, srcEnd: c.srcEnd ?? null })),
       overlays: overlays.map((o) => o.meta),
     })
   );

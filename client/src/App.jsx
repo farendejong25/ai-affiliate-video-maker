@@ -15,7 +15,7 @@ import { Icon, cx } from "./components/ui.jsx";
 
 const TABS = [
   { id: "video", label: "Video", icon: "film", Panel: VideoPanel },
-  { id: "narasi", label: "Suara AI", icon: "mic", Panel: NarrationPanel },
+  { id: "narasi", label: "Suara", icon: "mic", Panel: NarrationPanel },
   { id: "teks", label: "Teks", icon: "type", Panel: TextPanel },
   { id: "subtitle", label: "Subtitle", icon: "sub", Panel: SubtitlePanel },
   { id: "audio", label: "Audio", icon: "volume", Panel: AudioPanel },
