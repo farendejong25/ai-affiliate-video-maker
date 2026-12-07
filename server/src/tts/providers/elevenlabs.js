@@ -1,9 +1,11 @@
 // ElevenLabs (butuh ELEVENLABS_API_KEY). Model multilingual mendukung Bahasa Indonesia.
+// Suara bawaan (premade) ElevenLabs: bisa dipakai di paket Free.
+// Untuk suara penutur asli Indonesia dari Voice Library, isi ELEVENLABS_VOICE_* di .env.
 const DEFAULT_VOICES = {
-  female_natural: "21m00Tcm4TlvDq8ikWAM", // Rachel
-  male_natural: "pNInz6obpgDQGcFmaJgB", // Adam
-  energetic: "EXAVITQu4vr4xnSDxMaL", // Sarah
-  relaxed: "ErXwobaYiN019PkySvjV", // Antoni
+  female_natural: "EXAVITQu4vr4xnSDxMaL", // Sarah
+  male_natural: "nPczCjzI2devNBz1zQrb", // Brian
+  energetic: "TX3LPaxmHKxFdv7VOQHJ", // Liam
+  relaxed: "XrExE9yKIg1WjnnlVkGX", // Matilda
 };
 const ENV_KEYS = {
   female_natural: "ELEVENLABS_VOICE_FEMALE",
@@ -38,6 +40,7 @@ export const elevenlabsProvider = {
 
   async synthesize({ text, character, speed }) {
     const voiceId = process.env[ENV_KEYS[character]] || DEFAULT_VOICES[character];
+    const model = process.env.ELEVENLABS_MODEL || "eleven_multilingual_v2";
     const res = await fetch(
       `https://api.elevenlabs.io/v1/text-to-speech/${voiceId}/with-timestamps?output_format=mp3_44100_128`,
       {
@@ -45,8 +48,9 @@ export const elevenlabsProvider = {
         headers: { "xi-api-key": process.env.ELEVENLABS_API_KEY, "Content-Type": "application/json" },
         body: JSON.stringify({
           text,
-          model_id: process.env.ELEVENLABS_MODEL || "eleven_multilingual_v2",
-          language_code: "id",
+          model_id: model,
+          // language_code hanya didukung model turbo/flash v2.5; model lain menolaknya
+          ...(/(turbo|flash)_v2_5/.test(model) ? { language_code: "id" } : {}),
           voice_settings: {
             stability: 0.5,
             similarity_boost: 0.75,
@@ -58,6 +62,10 @@ export const elevenlabsProvider = {
     );
     if (!res.ok) {
       const body = await res.text();
+      if (res.status === 401) throw new Error("API key ElevenLabs salah atau tidak aktif.");
+      if (/quota_exceeded/.test(body)) throw new Error("Kuota karakter ElevenLabs bulan ini habis.");
+      if (res.status === 402 || /paid_plan_required|library/i.test(body))
+        throw new Error("Suara ini butuh paket berbayar ElevenLabs. Kosongkan ELEVENLABS_VOICE_* untuk memakai suara bawaan.");
       throw new Error(`ElevenLabs error ${res.status}: ${body.slice(0, 300)}`);
     }
     const json = await res.json();
