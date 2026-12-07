@@ -205,7 +205,7 @@ export default function NarrationPanel() {
         />
         <p className="text-xs text-neutral-500">
           {voiceMode === "record"
-            ? "Setiap baris menjadi satu subtitle di video. Baris pendek lebih mudah dibaca sambil merekam."
+            ? "Satu baris = satu subtitle utuh. Tekan Enter di tempat kamu biasa jeda atau ambil napas, idealnya 3–7 kata per baris."
             : "Setiap baris menjadi satu klip suara, sehingga posisinya bisa diatur di timeline."}
         </p>
       </Section>

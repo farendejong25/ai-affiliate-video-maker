@@ -68,7 +68,7 @@ export default function PreviewPlayer() {
       hits.push({ type: "text", id: item.id, bounds: L.box });
     }
     if (s.subtitle.enabled) {
-      const chunk = getSubtitleChunks(s.clips, s.subtitle.maxWords, s.cues).find((ch) => t >= ch.start && t < ch.end);
+      const chunk = getSubtitleChunks(s.clips, s.subtitle, s.cues).find((ch) => t >= ch.start && t < ch.end);
       const text = chunk?.text || (!s.playing && s.tab === "subtitle" && s.clips.length === 0 && s.cues.length === 0 ? "Contoh subtitle narasi" : null);
       if (text) {
         const L = layoutText(ctx, text, s.subtitle, W, H);

@@ -30,7 +30,7 @@ const initial = {
   muteOnRecord: true,
   texts: [],
   subtitle: {
-    enabled: true, maxWords: 4, fontFamily: "Montserrat", fontSize: 70, bold: true, color: "#ffffff",
+    enabled: true, split: "line", maxWords: 6, fontFamily: "Montserrat", fontSize: 70, bold: true, color: "#ffffff",
     mode: "outline", strokeColor: "#000000", boxColor: "#000000", boxOpacity: 0.65, x: 0.5, y: 0.78,
     maxWidth: 0.86, uppercase: true, shadow: true,
   },

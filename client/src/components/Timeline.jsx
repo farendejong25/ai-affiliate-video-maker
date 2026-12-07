@@ -25,7 +25,7 @@ export default function Timeline() {
   const subtitle = useProject((s) => s.subtitle);
   const selection = useProject((s) => s.selection);
   const cues = useProject((s) => s.cues);
-  const chunks = useMemo(() => getSubtitleChunks(clips, subtitle.maxWords, cues), [clips, subtitle.maxWords, cues]);
+  const chunks = useMemo(() => getSubtitleChunks(clips, subtitle, cues), [clips, subtitle.maxWords, subtitle.split, cues]);
   const cueMode = usesCues(clips, cues);
   const trackRef = useRef(null);
   const [width, setWidth] = useState(600);

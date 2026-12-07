@@ -41,7 +41,12 @@ export function clipWords(clip) {
 }
 
 /** @returns {{id:string,text:string,start:number,end:number}[]} waktu absolut di timeline */
-export function buildSubtitleChunks(clips, maxWords = 4) {
+/**
+ * split = 'line': satu baris naskah = satu subtitle utuh (potongan ditentukan pengguna lewat Enter).
+ * split = 'auto': dipotong per maxWords, berhenti di akhir kalimat; koma hanya memotong
+ *                 bila potongan sudah cukup panjang, dan tidak menyisakan 1 kata sendirian.
+ */
+export function buildSubtitleChunks(clips, maxWords = 4, split = "line") {
   const chunks = [];
   for (const clip of clips) {
     const words = clipWords(clip);
@@ -56,10 +61,22 @@ export function buildSubtitleChunks(clips, maxWords = 4) {
       });
       group = [];
     };
-    for (const w of words) {
-      group.push(w);
-      if (group.length >= maxWords || /[.!?,;:]$/.test(w.text)) flush();
+    if (split === "line") {
+      group = words;
+      flush();
+      continue;
     }
+    const minAtComma = Math.max(2, Math.ceil(maxWords / 2));
+    words.forEach((w, i) => {
+      group.push(w);
+      const next = words[i + 1];
+      const sentenceEnd = /[.!?]$/.test(w.text) || !next;
+      const comma = /[,;:]$/.test(w.text) && group.length >= minAtComma;
+      // jangan sisakan 1 kata sendirian sebelum titik / koma / akhir naskah
+      const orphanNext = next && (/[.!?,;:]$/.test(next.text) || i + 1 === words.length - 1);
+      const full = group.length >= maxWords && !orphanNext;
+      if (sentenceEnd || comma || full || group.length > maxWords) flush();
+    });
     flush();
   }
   chunks.sort((a, b) => a.start - b.start);
