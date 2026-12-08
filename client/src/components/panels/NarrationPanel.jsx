@@ -416,7 +416,7 @@ export default function NarrationPanel() {
                       {c.duration.toFixed(1)} dtk{over && " · melewati video"}
                     </span>
                     <div className="ml-auto flex">
-                      {c.source !== "recording" && (
+                      {(!c.source || c.source === "tts") && (
                       <button title="Generate ulang dengan suara terpilih" onClick={(e) => { e.stopPropagation(); regenerate(c); }} className="rounded p-1.5 text-neutral-500 hover:bg-neutral-100" disabled={!!busy}>
                         {busy?.id === c.id ? <Spinner className="h-4 w-4" /> : <Icon name="refresh" />}
                       </button>
