@@ -28,6 +28,7 @@ const initial = {
   cues: [], // jadwal subtitle naskah untuk mode dubbing {id, text, start, end}
   readSpeed: 2.5, // kata per detik
   muteOnRecord: true,
+  voiceFx: { preset: "none", strength: 0.75, studio: false },
   texts: [],
   subtitle: {
     enabled: true, split: "line", maxWords: 6, fontFamily: "Montserrat", fontSize: 70, bold: true, color: "#ffffff",
@@ -45,6 +46,7 @@ export const useProject = create((set, get) => ({
   ...initial,
   currentTime: 0,
   playing: false,
+  fxProcessing: false,
   recordingLive: false, // sedang merekam sambil video diputar
   countdown: 0,
   ttsConfig: null, // {providers, voices, defaultProvider, maxChars} | {error}
@@ -119,6 +121,7 @@ export const useProject = create((set, get) => ({
   updateCue: (id, patch) => set({ cues: get().cues.map((c) => (c.id === id ? { ...c, ...patch } : c)) }),
   setReadSpeed: (readSpeed) => set({ readSpeed }),
   setMuteOnRecord: (muteOnRecord) => set({ muteOnRecord }),
+  setVoiceFx: (patch) => set({ voiceFx: { ...get().voiceFx, ...patch } }),
   setExportResolution: (exportResolution) => set({ exportResolution }),
   removeClip: (id) => set({ clips: get().clips.filter((c) => c.id !== id), selection: null }),
 

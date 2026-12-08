@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useProject } from "../store/useProject.js";
+import { voiceSrc } from "../lib/voiceFx.js";
 
 // Mesin playback: video sebagai jam utama, voice-over & musik disinkronkan ke video.
 // Volume diatur lewat Web Audio GainNode sehingga mendukung > 100% (sama seperti export).
@@ -42,11 +43,12 @@ export function usePlaybackEngine(videoRef, onFrame) {
   function clipEl(clip) {
     const a = audioRef.current;
     let entry = a.els.get(clip.id);
-    if (!entry || entry.url !== clip.url) {
+    const src = voiceSrc(clip);
+    if (!entry || entry.url !== src) {
       entry?.el.pause();
-      const el = new Audio(clip.url);
+      const el = new Audio(src);
       el.preload = "auto";
-      entry = { el, url: clip.url };
+      entry = { el, url: src };
       a.els.set(clip.id, entry);
     }
     attach(entry.el, "voice");

@@ -10,6 +10,7 @@ upload video mentah → tulis teks promosi → pilih suara AI → generate voice
 | Upload | MP4 / MOV / WebM, portrait & landscape, preview, trim durasi, mode frame 9:16 (Penuh/crop, Latar blur, Utuh) |
 | Teks promosi | Banyak segmen teks, preset (Judul, Harga/Diskon, CTA), font, ukuran, warna, gaya outline/kotak, posisi (seret langsung di preview), waktu muncul/hilang |
 | Rekam suara sendiri (dubbing) | Naskah dijadwalkan jadi subtitle yang jalan di video (kecepatan baca, pas-kan ke durasi video, geser di timeline), lalu rekam sambil video + subtitle diputar dengan hitung mundur 3-2-1. Rekaman otomatis sinkron dengan video. Bisa juga upload rekaman dari HP |
+| Efek suara | Suara cewek, cowok halus & menenangkan, dan Studio jernih (kurangi noise, ratakan volume); kekuatan efek bisa diatur, bandingkan asli vs efek, tempo tetap sehingga subtitle tetap sinkron. Diproses FFmpeg di server (gratis) |
 | Suara AI | Bahasa Indonesia, 4 karakter (Perempuan natural, Laki-laki natural, Energik promosi, Santai & elegan), kecepatan bicara, tombol preview suara, tiap baris = 1 klip yang bisa digeser di timeline |
 | Subtitle | Otomatis dari narasi, sinkron per kata (timing dari provider TTS bila tersedia), jumlah kata per baris, gaya penuh |
 | Audio | Volume audio asli, volume voice-over, musik latar opsional (loop + fade-out) |
@@ -28,6 +29,7 @@ server/   Node.js + Express
   src/tts/providers/      edge.js (gratis), google.js, elevenlabs.js, openai.js — tambah provider baru di sini
   src/render/buildArgs.js filter graph FFmpeg (scale/crop/blur, overlay teks, mix audio)
   src/render/jobs.js      antrian render + progress
+  src/render/voiceFx.js   filter efek suara (rubberband pitch/formant, EQ, kompresor, loudnorm)
 ```
 
 - **API key hanya di backend** (`server/.env`). Frontend hanya memanggil `/api/tts` dan `/api/export`.

@@ -3,6 +3,8 @@ import { useProject } from "../../store/useProject.js";
 import { synthesize } from "../../lib/api.js";
 import { Section, Slider, Button, Icon, Select, NumberInput, Spinner, Segmented, Toggle, cx } from "../ui.jsx";
 import { useDubRecorder } from "../../hooks/useDubRecorder.js";
+import VoiceFxSection from "./VoiceFxSection.jsx";
+import { voiceSrc } from "../../lib/voiceFx.js";
 import { buildCues } from "../../lib/cues.js";
 import { decodeAudio, encodeWav, detectSpeechBounds } from "../../lib/audioUtils.js";
 import { estimateWords } from "../../lib/subtitles.js";
@@ -397,7 +399,7 @@ export default function NarrationPanel() {
                 <li key={c.id} className="rounded-lg border border-neutral-200 p-2.5" onClick={() => select({ type: "clip", id: c.id })}>
                   <div className="flex items-start gap-2">
                     <button
-                      onClick={(e) => { e.stopPropagation(); playUrl(c.url, c.id); }}
+                      onClick={(e) => { e.stopPropagation(); playUrl(voiceSrc(c), c.id); }}
                       className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-200 text-neutral-900 hover:bg-amber-300"
                       title="Dengarkan klip"
                     >
@@ -457,6 +459,7 @@ export default function NarrationPanel() {
         )}
       </Section>
       )}
+      {clips.length > 0 && <VoiceFxSection onPlay={playUrl} playingId={playingId} />}
     </>
   );
 }

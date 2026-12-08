@@ -1,12 +1,16 @@
 import { renderTextPng } from "./textRender.js";
 import { getSubtitleChunks } from "./derived.js";
 import { preloadFonts } from "./fonts.js";
+import { ensureVoiceFx, voiceBlob } from "./voiceFx.js";
+import { useProject } from "../store/useProject.js";
 
 const MAX_OVERLAYS = 290;
 
 /** Susun FormData untuk dikirim ke backend render. */
 export async function buildExportForm(state) {
   await preloadFonts();
+  await ensureVoiceFx(); // pastikan efek suara terbaru sudah diterapkan
+  state = useProject.getState();
   const duration = state.trim.end - state.trim.start;
   const height = state.exportResolution === 1080 ? 1920 : 1280;
   const width = (height * 9) / 16;
@@ -28,7 +32,10 @@ export async function buildExportForm(state) {
 
   const clips = state.clips.filter((c) => c.start < duration);
   const ext = (b) => ({ "audio/wav": "wav", "audio/mpeg": "mp3", "audio/mp4": "m4a", "audio/x-m4a": "m4a", "audio/webm": "webm", "audio/ogg": "ogg" })[b.type.split(";")[0]] || "audio";
-  clips.forEach((c, i) => fd.append("clips", c.blob, `clip${i}.${ext(c.blob)}`));
+  clips.forEach((c, i) => {
+    const b = voiceBlob(c);
+    fd.append("clips", b, `clip${i}.${ext(b)}`);
+  });
   if (state.audio.music) fd.append("music", state.audio.music.file, state.audio.music.name);
 
   fd.append(

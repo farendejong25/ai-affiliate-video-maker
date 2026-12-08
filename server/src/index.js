@@ -5,6 +5,7 @@ import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import ttsRouter from "./routes/tts.js";
 import exportRouter from "./routes/export.js";
+import voiceFxRouter from "./routes/voicefx.js";
 
 const app = express();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -13,6 +14,7 @@ app.use(express.json({ limit: "1mb" }));
 app.get("/api/health", (_req, res) => res.json({ ok: true }));
 app.use("/api/tts", ttsRouter);
 app.use("/api/export", exportRouter);
+app.use("/api/voicefx", voiceFxRouter);
 
 // Produksi: sajikan hasil build frontend
 const dist = path.resolve(__dirname, "../../client/dist");
